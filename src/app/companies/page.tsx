@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CompanyCard } from "@/components/CompanyCard";
+import { actionClass } from "@/components/ui/actions";
 import { FilterDrawer } from "@/components/FilterDrawer";
 import { GlyphField } from "@/components/GlyphField";
 import { LiveLine, LiveLineSkeleton } from "@/components/LiveLine";
@@ -48,12 +49,12 @@ async function Search({ searchParams }: { searchParams: Promise<SearchParams> })
   const r = await searchCompanies(f);
   const n = r.companies.length;
   // With only the Bengaluru scope on, say so instead of the vaguer "Matching".
-  const countLabel = f.location === "bengaluru" && !f.q && !usesClassifierFields(f) ? "In Bengaluru" : "Matching";
+  const countLabel = f.location === "bengaluru" && !f.q && !f.company.length && !usesClassifierFields(f) ? "In Bengaluru" : "Matching";
   const sortLink = (sort: "recent" | "roles", label: string) => (
     <Link
       href={searchHref(f, { sort })}
       aria-current={f.sort === sort ? "true" : undefined}
-      className={`rounded ${f.sort === sort ? "font-semibold text-ink" : "text-muted underline-offset-2 hover:text-ink hover:underline"}`}
+      className={`rounded-lg border px-3 py-1.5 text-xs ${f.sort === sort ? actionClass("primary") : actionClass("quiet")}`}
     >
       {label}
     </Link>
@@ -86,7 +87,7 @@ async function Search({ searchParams }: { searchParams: Promise<SearchParams> })
           <p className="mt-1 text-sm text-muted">
             {r.matchingRoles} matching {r.matchingRoles === 1 ? "role" : "roles"}
             {f.location === "bengaluru" ? " in Bengaluru" : ""}
-            {f.window === "30d" ? ", from companies that posted a new role in the last 30 days." : "."}
+            {f.window === "30d" ? ", from companies that posted a new role in the last 30 days." : f.window === "7d" ? ", from companies that posted a new role in the last 7 days." : f.window === "24h" ? ", from companies that posted a new role in the last 24 hours." : "."}
           </p>
           {usesClassifierFields(f) && r.unreadRoles > 0 && (
             <p className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-2">
@@ -111,7 +112,7 @@ async function Search({ searchParams }: { searchParams: Promise<SearchParams> })
               </p>
               <Link
                 href="/companies"
-                className="mt-5 inline-block rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-ground transition-colors hover:bg-white"
+                className={`mt-5 rounded-lg px-5 py-2.5 text-sm ${actionClass("primary")}`}
               >
                 Clear all filters
               </Link>

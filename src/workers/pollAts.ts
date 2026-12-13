@@ -41,4 +41,4 @@ await mapLimit(companies, 4, async (co) => {
 await c.sourceRuns.updateOne({ _id: runId }, { $set: { finishedAt: new Date(), recordsSeen: totals.seen, errors } });
 await closeMongo();
 console.log(`ats: ${companies.length} companies, ${totals.seen} live jobs, ${totals.added} new, ${totals.closed} closed, ${errors.length} failed`);
-if (errors.length === companies.length && companies.length) process.exitCode = 1;
+if (errors.length) process.exitCode = 1;

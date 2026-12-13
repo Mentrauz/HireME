@@ -71,8 +71,42 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 ## What's new
+- **2026-12-13** - Frontend: shared filter scroll areas keep 12px of clear space between option count badges and the scrollbar.
+- **2026-12-13** - Frontend: sidebar filter categories show ten rows at a time in accessible, keyboard-focusable scroll areas; company search and salary guidance stay outside their option lists.
+- **2026-12-13** - Frontend: select popups close on window resize without a browser error while remaining scrollable internally.
+- **2026-12-13** - Frontend: company search filters support advertised salary thresholds based on the stated upper range, with URL-backed selection, chips, counts and undisclosed pay excluded when active.
+- **2026-12-13** - Frontend: hiring signal filters cover the last 24 hours, 7 days, 30 days and any time; company search supports multiple searchable company selections with URL-backed chips and counts.
+- **2026-12-13** — Frontend: controls and links share a subtle focus-visible indicator without a bright field-wide focus shadow.
+- **2026-12-13** — Frontend: the HireME UI uses graphite surface steps, neutral facet counts, static filter links, consistent 8px actions and a responsive filter drawer with aligned mobile controls.
+
+
+- **2026-12-13** — Frontend: shared Button component supplies rounded styles for site controls.
+
+- **2026-12-13** — Frontend: the selected company sort option uses the bright primary action style.
+
+- **2026-12-13** — Frontend: corrected select indicators, popup placement and field focus outlines.
+
+- **2026-12-13** — Frontend: shared primary, secondary and quiet action styles now cover the homepage, navigation, company cards and details, sort controls, not-found and recovery actions. Search fields and filters also gain styled facets, a clearable query and a custom select popup.
+
+- **2026-12-13** — Frontend: site-wide Lenis smooth scrolling uses its natural animation frame lifecycle and respects reduced motion; decorative animations retain their original timing.
+
+- **2026-12-13** — Workflow: added four Greenhouse companies and recorded a read-only ATS coverage recheck, including the remaining gap to 100, in `seed/BENGALURU-SEED-EVIDENCE.md`.
+
+- **2026-12-13** — Workflow: `seed/companies.json` adds 15 companies with active Bengaluru postings verified on official Greenhouse, Lever or Ashby public boards. Evidence and the point-in-time verification method are recorded in `seed/BENGALURU-SEED-EVIDENCE.md`.
 
 Newest first. Add an entry when the frontend or the workflow changes.
+
+- **2026-12-13** — Workflow: nightly imports curated funding after seeding, and the production smoke checks repeat imports and the company source link using disposable MongoDB.
+
+- **2026-12-13** — Workflow: sample 200 jobs for independent labelling and score saved classifier responses offline with `npm run classifier:eval`; see README for the format.
+
+- **2026-12-13** — Workflow: Type checking generates Next.js route types first, and CI verifies the production build. The disposable local MongoDB tooling and vulnerable transitive dependencies were updated.
+
+- **2026-12-13** — Workflow: nightly refresh reapplies the seed list before polling and reports source-run failures afterward. The report separates verified recent ATS hiring from careers-page changes; rerunning seed refreshes seed-owned fields by normalized domain.
+
+- **2026-12-13** — Workflow: `seed/funding-rounds.json` contains five curated, source-linked funding rounds for seeded companies; validation and usage are documented in `FUNDING.md`.
+
+- **2026-12-13** — Frontend and workflow: company pages show the latest sourced funding round; curated funding JSON can be validated and imported as documented in FUNDING.md.
 
 - **2026-11-22** — Workflow: Tailwind now runs through its standard PostCSS plugin (`postcss.config.mjs`, `@tailwindcss/postcss`) instead of a custom Turbopack loader, so edits to `globals.css` reach a running dev server. Frontend: the company page labels Stage as coming from the seed list until funding rounds are sourced.
 

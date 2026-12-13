@@ -5,7 +5,13 @@ import { ROLE_FAMILIES, SENIORITIES } from "@/lib/classifyJob";
 import { searchHref, type SearchFilters } from "@/lib/filters";
 import { ROLE_FAMILY_LABELS, SENIORITY_LABELS, WORK_MODE_LABELS } from "@/lib/labels";
 import type { SearchResult } from "@/lib/queries";
-import { ChevronDownIcon, ClockIcon, CloseIcon, PinIcon, SearchIcon } from "./icons";
+import { ChevronDownIcon, ClockIcon, CloseIcon, PinIcon } from "./icons";
+import { SearchField, SelectField } from "@/components/ui/Fields";
+import { actionClass } from "@/components/ui/actions";
+import { Button } from "@/components/ui/Button";
+import styles from "@/components/ui/fields.module.css";
+import { CompanyOptions } from "@/components/CompanyOptions";
+import { FilterScrollArea } from "@/components/FilterScrollArea";
 
 interface Chip {
   label: string;
@@ -21,61 +27,25 @@ export function activeChips(f: SearchFilters): Chip[] {
     ...f.seniority.map((v) => ({ label: SENIORITY_LABELS[v], href: without("seniority", v) })),
     ...f.roleFamily.map((v) => ({ label: ROLE_FAMILY_LABELS[v], href: without("roleFamily", v) })),
     ...f.stack.map((v) => ({ label: v, href: without("stack", v) })),
+    ...f.company.map((v) => ({ label: v, href: searchHref(f, { company: f.company.filter((x) => x !== v) }) })),
+    ...(f.salaryMin !== null ? [{ label: `₹${f.salaryMin} LPA+`, href: searchHref(f, { salaryMin: null }) }] : []),
     ...(f.founding ? [{ label: "Founding roles", href: searchHref(f, { founding: false }) }] : []),
   ];
-}
-
-function SelectField({ icon, label, name, value, options, className = "" }: {
-  icon: ReactNode;
-  label: string;
-  name: string;
-  value: string;
-  options: [string, string][];
-  className?: string;
-}) {
-  return (
-    <label className={`relative flex min-h-14 items-center gap-2.5 bg-surface px-4 text-sm text-ink focus-within:shadow-[inset_0_0_0_2px_var(--color-ink)] ${className}`}>
-      <span className="text-muted">{icon}</span>
-      <span className="sr-only">{label}</span>
-      <select name={name} defaultValue={value} className="w-full cursor-pointer appearance-none bg-transparent pr-6 font-medium outline-none">
-        {options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-      <ChevronDownIcon className="pointer-events-none absolute right-4 size-4 text-muted" />
-    </label>
-  );
 }
 
 export function SearchBar({ filters: f }: { filters: SearchFilters }) {
   const chips = activeChips(f);
   return (
-    <div className="grid gap-px overflow-hidden rounded-2xl border border-line-strong bg-line shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)] lg:grid-cols-[minmax(0,1fr)_200px_240px_auto]">
-      <div className="flex min-h-14 flex-wrap items-center gap-2 bg-surface px-4 py-2 focus-within:shadow-[inset_0_0_0_2px_var(--color-ink)]">
-        <SearchIcon className="size-[18px] shrink-0 text-muted" />
+    <div className="grid gap-px rounded-2xl border border-line bg-line lg:grid-cols-[minmax(0,1fr)_200px_240px_auto]">
+      <SearchField key={f.q} name="q" value={f.q} label="Search roles, companies or stack" placeholder="Role, company or stack">
         {chips.map((c) => (
-          <Link
-            key={c.href + c.label}
-            href={c.href}
-            className="flex items-center gap-1.5 rounded-md bg-chip py-1 pr-1.5 pl-2 text-xs font-medium text-ink-2 transition-colors hover:bg-line-strong"
-          >
-            {c.label}
-            <CloseIcon className="size-3.5" />
-            <span className="sr-only">(remove filter)</span>
+          <Link key={c.href + c.label} href={c.href} className="flex items-center gap-1.5 rounded-md bg-chip py-1 pr-1.5 pl-2 text-xs font-medium text-ink-2 transition-colors hover:bg-line-strong">
+            {c.label}<CloseIcon className="size-3.5" /><span className="sr-only"> (remove filter)</span>
           </Link>
         ))}
-        <input
-          type="search"
-          name="q"
-          defaultValue={f.q}
-          placeholder="Role, company or stack"
-          aria-label="Search roles, companies or stack"
-          className="min-w-36 flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
-        />
-      </div>
+      </SearchField>
       <SelectField
+        key={f.location}
         icon={<PinIcon />}
         label="Location"
         name="location"
@@ -83,38 +53,40 @@ export function SearchBar({ filters: f }: { filters: SearchFilters }) {
         options={[["bengaluru", "Bengaluru roles"], ["anywhere", "Any location"]]}
       />
       <SelectField
+        key={f.window}
         icon={<ClockIcon />}
         label="Hiring signal"
         name="window"
         value={f.window}
-        options={[["30d", "New role in last 30 days"], ["any", "Any time"]]}
+        options={[["24h", "Last 24 hours"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["any", "Any time"]]}
       />
-      <button
+      <Button
         type="submit"
-        className="min-h-14 bg-ink px-7 text-sm font-semibold text-ground transition-colors hover:bg-white focus-visible:outline-offset-[-4px] focus-visible:outline-ground"
+        className="min-h-14 px-7"
       >
         Search
-      </button>
+      </Button>
     </div>
   );
 }
 
 function Count({ n, on }: { n: number; on: boolean }) {
   return (
-    <span className={`min-w-7 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums ${on ? "bg-live-soft font-medium text-live" : "bg-chip text-muted"}`}>
+    <span className={`min-w-7 rounded-md px-1.5 text-center text-xs leading-5 tabular-nums ${on ? "bg-raised font-medium text-ink-2" : "bg-chip text-muted"}`}>
       {n}
     </span>
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, children, scroll = true, note }: { title: string; children: ReactNode; scroll?: boolean; note?: ReactNode }) {
   return (
     <details open className="group border-b border-line py-4 first:pt-0">
       <summary className="flex cursor-pointer list-none items-center justify-between rounded text-sm font-semibold [&::-webkit-details-marker]:hidden">
         {title}
         <ChevronDownIcon className="size-4 text-muted transition-transform duration-200 group-open:rotate-180" />
       </summary>
-      <ul className="mt-3 space-y-1">{children}</ul>
+      {scroll ? <div className="mt-3"><FilterScrollArea label={`${title} options`}><ul className="space-y-1">{children}</ul></FilterScrollArea></div> : children}
+      {note}
     </details>
   );
 }
@@ -124,12 +96,19 @@ function Option({ name, value, label, count, checked }: { name: string; value: s
   return (
     <li>
       <label className={`flex items-center gap-3 rounded-md py-1 text-sm ${empty ? "cursor-default text-muted/60" : "cursor-pointer text-ink-2 hover:text-ink"}`}>
-        <input type="checkbox" name={name} value={value} defaultChecked={checked} disabled={empty} className="size-4 shrink-0 cursor-[inherit]" />
+        <input type="checkbox" name={name} value={value} defaultChecked={checked} disabled={empty} className={styles.checkbox} />
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <Count n={count} on={checked} />
       </label>
     </li>
   );
+}
+
+function SalaryOption({ value, label, count, checked }: { value: string; label: string; count: number; checked: boolean }) {
+  return <li><label className="flex cursor-pointer items-center gap-3 rounded-md py-1 text-sm text-ink-2 hover:text-ink">
+    <input type="radio" name="salaryMin" value={value} defaultChecked={checked} className={styles.radio} />
+    <span className="min-w-0 flex-1">{label}</span>{value && <Count n={count} on={checked} />}
+  </label></li>;
 }
 
 export function FilterPanel({ filters: f, facets }: { filters: SearchFilters; facets: SearchResult["facets"] }) {
@@ -155,17 +134,25 @@ export function FilterPanel({ filters: f, facets }: { filters: SearchFilters; fa
           <Option key={value} name="stack" value={value} label={value} count={count} checked={f.stack.includes(value)} />
         ))}
       </Group>
+      <Group title="Companies" scroll={false}>
+        <CompanyOptions options={facets.company} selected={f.company} />
+      </Group>
       <Group title="Founding roles">
         <Option name="founding" value="1" label="Founding roles only" count={facets.founding} checked={f.founding} />
       </Group>
+      <Group title="Advertised salary" note={<p className="pt-2 text-xs leading-relaxed text-muted">The advertised upper range must reach the selected amount. Roles without a disclosed salary are excluded.</p>}>
+        <SalaryOption value="" label="Any advertised salary" count={0} checked={f.salaryMin === null} />
+        {([10, 20, 30, 50] as const).map((threshold) => (
+          <SalaryOption key={threshold} value={String(threshold)} label={`₹${threshold} LPA+`} count={facets.salary[String(threshold)] ?? 0} checked={f.salaryMin === threshold} />
+        ))}
+      </Group>
       <div className="flex gap-2 pt-5">
-        <button
+        <Button
           type="submit"
-          className="rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-ground transition-colors hover:bg-white"
         >
           Apply
-        </button>
-        <Link href="/companies" className="rounded-lg border border-line-strong px-5 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-raised hover:text-ink">
+        </Button>
+        <Link href="/companies" className={`${actionClass("secondary")} rounded-lg px-4 py-2 text-sm`}>
           Reset
         </Link>
       </div>

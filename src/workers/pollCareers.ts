@@ -42,11 +42,15 @@ await mapLimit(companies, 4, async (co) => {
     const observedOn = new Date(`${day}T00:00:00Z`);
     if (co.careersHash) {
       changed++;
-      await c.signals.insertOne({ _id: new ObjectId(), companyId: co._id, kind: "careers_page_changed", observedOn, sourceUrl: url });
+      await c.signals.updateOne(
+        { companyId: co._id, kind: "careers_page_changed", observedOn },
+        { $setOnInsert: { _id: new ObjectId(), companyId: co._id, kind: "careers_page_changed", observedOn, sourceUrl: url } },
+        { upsert: true },
+      );
     }
     await c.companies.updateOne(
       { _id: co._id },
-      { $set: { careersHash, updatedAt: new Date() }, ...(co.careersHash ? { $max: { lastHiringSignalAt: observedOn } } : {}) },
+      { $set: { careersHash, updatedAt: new Date() } },
     );
     console.log(`${co.domain}: ${co.careersHash ? "changed" : "baseline recorded"}`);
   } catch (err) {
@@ -59,3 +63,4 @@ await mapLimit(companies, 4, async (co) => {
 await c.sourceRuns.updateOne({ _id: runId }, { $set: { finishedAt: new Date(), recordsSeen: companies.length, errors } });
 await closeMongo();
 console.log(`careers: ${companies.length} pages, ${changed} changed, ${errors.length} failed`);
+if (errors.length) process.exitCode = 1;

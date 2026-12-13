@@ -2,20 +2,19 @@
 
 /* Dark only. Greys lean slightly cool; green is reserved for live signals. */
 @theme {
-  --color-ground: #0d0e10;
-  --color-surface: #15161a;
-  --color-raised: #1c1e23;
-  --color-ink: #f3f4f6;
-  --color-ink-2: #c5c8ce;
-  --color-muted: #8b9099;
-  --color-line: #24262c;
-  --color-line-strong: #383b43;
-  --color-chip: #1f2127;
-  --color-live: #4ade80;
-  --color-live-soft: #12301f;
+  --color-ground: #101113;
+  --color-surface: #17181b;
+  --color-raised: #202226;
+  --color-ink: #f1f2f3;
+  --color-ink-2: #c2c5c9;
+  --color-muted: #969ba2;
+  --color-line: #292b30;
+  --color-line-strong: #3a3d44;
+  --color-chip: #222429;
+  --color-live: #58c58a;
+  --color-live-soft: #1b3025;
 
   --animate-word-in: word-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  --animate-marquee: marquee 48s linear infinite;
 }
 
 @theme inline {
@@ -23,29 +22,11 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@property --beam-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 @keyframes word-in {
   from {
     opacity: 0;
     filter: blur(10px);
     transform: translateY(-14px);
-  }
-}
-
-@keyframes marquee {
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes beam-spin {
-  to {
-    --beam-angle: 360deg;
   }
 }
 
@@ -114,13 +95,61 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Shared action treatments live in the component layer so layout utilities retain priority. */
+@layer components {
+  :where(.action) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    text-decoration: none;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+  :where(.action-primary) {
+    border: 1px solid var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+  :where(.action-primary:hover) {
+    border-color: #fff;
+    background: #fff;
+  }
+  :where(.action-secondary) {
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+  :where(.action-secondary:hover) {
+    border-color: #4a4d54;
+    background: var(--color-raised);
+  }
+  :where(.action-quiet) {
+    color: var(--color-ink-2);
+  }
+  :where(.action-quiet:hover) {
+    color: var(--color-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @layer components {
+    :where(.action) {
+      transition: none;
+    }
+  }
+}
+
 ::selection {
   background: var(--color-ink);
   color: var(--color-ground);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 1px solid var(--color-muted);
   outline-offset: 2px;
 }
 
@@ -156,71 +185,10 @@ input[type="radio"] {
   }
 }
 
-/* A thin light that circles the border of its box. */
-.beam {
-  position: relative;
-}
-@media (min-width: 40rem) {
-.beam::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  padding: 1px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--beam-angle),
-    transparent 0 56%,
-    rgb(255 255 255 / 0.12) 61%,
-    rgb(255 255 255 / 0.7) 66%,
-    rgb(255 255 255 / 0.12) 71%,
-    transparent 76%
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  animation: beam-spin 11s linear infinite;
-  pointer-events: none;
-}
-}
-
-/* Two copies of the row sit side by side; sliding by half loops seamlessly. */
-.marquee {
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-}
-.marquee > ul {
-  display: flex;
-  width: max-content;
-  animation: var(--animate-marquee);
-}
-.marquee[data-reverse] > ul {
-  animation-direction: reverse;
-}
-.marquee:hover > ul,
-.marquee:focus-within > ul {
-  animation-play-state: paused;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .scrollbar,
   .scrollbar-thumb {
     transition: none;
-  }
-  .beam::before {
-    animation: none;
-  }
-  .marquee {
-    mask-image: none;
-  }
-  .marquee > ul {
-    animation: none;
-    width: auto;
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 0.75rem;
-  }
-  .marquee [data-copy] {
-    display: none;
   }
   .animate-word-in {
     animation: none;

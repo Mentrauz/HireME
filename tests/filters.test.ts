@@ -7,10 +7,12 @@ describe("parseFilters", () => {
       q: "",
       location: "bengaluru",
       window: "30d",
+      company: [],
       workMode: [],
       seniority: [],
       roleFamily: [],
       stack: [],
+      salaryMin: null,
       founding: false,
       sort: "recent",
     });
@@ -26,6 +28,7 @@ describe("parseFilters", () => {
       founding: "1",
       location: "anywhere",
       window: "any",
+      company: [],
       sort: "roles",
     });
     expect(f).toMatchObject({
@@ -34,6 +37,7 @@ describe("parseFilters", () => {
       seniority: ["senior"],
       roleFamily: ["ai_ml"],
       stack: ["Go"],
+      salaryMin: null,
       founding: true,
       location: "anywhere",
       window: "any",
@@ -60,6 +64,24 @@ describe("searchHref", () => {
     const f = parseFilters({ workMode: ["remote", "hybrid"] });
     expect(searchHref(f, { workMode: ["hybrid"] })).toBe("/companies?workMode=hybrid");
   });
+
+  it("supports recent hiring windows and repeated company selections", () => {
+    const f = parseFilters({ window: "24h", company: ["Example.com", "other.io", "Example.com", "bad domain"] });
+    expect(f.window).toBe("24h");
+    expect(f.company).toEqual(["example.com", "other.io"]);
+    expect(searchHref(f)).toBe("/companies?window=24h&company=example.com&company=other.io");
+    expect(parseFilters({ window: "7d" }).window).toBe("7d");
+    expect(parseFilters({ window: "30d" }).window).toBe("30d");
+  });
+
+  it("accepts only advertised salary thresholds", () => {
+    expect(parseFilters({ salaryMin: "30" }).salaryMin).toBe(30);
+    expect(parseFilters({ salaryMin: "15" }).salaryMin).toBeNull();
+    expect(searchHref(parseFilters({ salaryMin: "50" }))).toBe("/companies?salaryMin=50");
+    expect(searchHref(parseFilters({ salaryMin: "50" }), { salaryMin: null })).toBe("/companies");
+    expect(usesClassifierFields(parseFilters({ salaryMin: "10" }))).toBe(true);
+  });
+
 });
 
 describe("usesClassifierFields", () => {

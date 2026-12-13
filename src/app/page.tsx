@@ -1,7 +1,8 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense, type ReactNode } from "react";
 import { CompanyCard } from "@/components/CompanyCard";
+import { actionClass } from "@/components/ui/actions";
 import { GlyphField } from "@/components/GlyphField";
 import { ArrowRightIcon, BoardsIcon, ExternalIcon, FiltersIcon, ReadIcon } from "@/components/icons";
 import { LiveLine, LiveLineSkeleton } from "@/components/LiveLine";
@@ -20,10 +21,6 @@ const loadIndex = cache(async () => {
 
 const HEADLINE = ["Bengaluru", "startups", "that", "are", "actually", "hiring."];
 
-const primaryButton =
-  "inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-ground transition-[background-color,gap] duration-200 hover:gap-3 hover:bg-white";
-const secondaryButton =
-  "inline-flex items-center rounded-lg border border-line-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-raised";
 const sectionHeading = "text-3xl font-medium tracking-[-0.03em] text-balance sm:text-[2.5rem] sm:leading-[1.08]";
 const sectionBody = "mx-auto mt-4 max-w-xl text-base leading-relaxed text-pretty text-muted";
 
@@ -37,7 +34,7 @@ export default function Landing() {
             {HEADLINE.map((word, i) => (
               <span key={word} className="inline-block animate-word-in" style={{ animationDelay: `${i * 80}ms` }}>
                 {word}
-                {i < HEADLINE.length - 1 && " "}
+                {i < HEADLINE.length - 1 && "\u00a0"}
               </span>
             ))}
           </h1>
@@ -46,11 +43,11 @@ export default function Landing() {
             Every role links to its original posting.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/companies" className={primaryButton}>
+            <Link href="/companies" className={`rounded-lg px-5 py-2.5 text-sm ${actionClass("primary")}`}>
               Browse companies
               <ArrowRightIcon />
             </Link>
-            <Link href="#how" className={secondaryButton}>
+            <Link href="#how" className={`rounded-lg px-5 py-2.5 text-sm ${actionClass("secondary")}`}>
               How it works
             </Link>
           </div>
@@ -61,7 +58,7 @@ export default function Landing() {
       </section>
 
       <section aria-labelledby="preview-heading" className="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
-        <div className="beam sm:rounded-3xl sm:border sm:border-line sm:bg-surface/60 sm:p-5">
+        <div className="sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-4 sm:px-1 sm:pt-1">
             <h2 id="preview-heading" className="text-lg font-medium tracking-tight">
               Companies with the newest roles
@@ -137,13 +134,13 @@ export default function Landing() {
       </section>
 
       <section aria-labelledby="cta-heading" className="mx-auto w-full max-w-[1240px] px-4 py-28 sm:px-6 sm:py-36">
-        <div className="relative isolate flex flex-col items-center overflow-hidden rounded-3xl border border-line bg-surface px-6 py-20 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:py-24">
+        <div className="relative isolate flex flex-col items-center overflow-hidden rounded-2xl border border-line bg-surface px-6 py-20 text-center sm:py-24">
           <GlyphField className="-z-10" />
           <h2 id="cta-heading" className={`max-w-xl ${sectionHeading}`}>
             See who posted a role this week
           </h2>
           <p className={sectionBody}>Free to search. No account needed.</p>
-          <Link href="/companies" className={`mt-8 ${primaryButton}`}>
+          <Link href="/companies" className={`mt-8 rounded-lg px-5 py-2.5 text-sm ${actionClass("primary")}`}>
             Browse companies
             <ArrowRightIcon />
           </Link>
@@ -203,24 +200,19 @@ async function FilterChips() {
   return (
     <div className="mt-10 space-y-3">
       {rows.map((row, i) => (
-        <div key={i} className="marquee" data-reverse={i % 2 ? "" : undefined}>
-          <ul>
-            {[false, true].flatMap((copy) =>
-              row.map((c) => (
-                <li key={`${copy}-${c.href}`} data-copy={copy ? "" : undefined} aria-hidden={copy || undefined} className="pr-3">
+        <ul key={i} className="flex flex-wrap justify-center gap-2">
+            {row.map((c) => (
+                <li key={c.href}>
                   <Link
                     href={c.href}
-                    tabIndex={copy ? -1 : undefined}
-                    className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-2 pr-2 pl-4 text-sm whitespace-nowrap text-ink-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-ink"
+                    className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm whitespace-nowrap text-ink-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-ink"
                   >
                     {c.label}
-                    <span className="rounded-full bg-chip px-2 py-0.5 font-mono text-xs text-muted tabular-nums">{c.count}</span>
+                    <span className="font-mono text-xs text-muted tabular-nums">{c.count}</span>
                   </Link>
                 </li>
-              )),
-            )}
-          </ul>
-        </div>
+            ))}
+        </ul>
       ))}
     </div>
   );
@@ -243,7 +235,7 @@ function Planned({ title, children }: { title: string; children: ReactNode }) {
     <div className="grid gap-x-8 gap-y-1 px-5 py-4 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-baseline">
       <dt className="font-medium">{title}</dt>
       <dd className="text-sm leading-relaxed text-muted">{children}</dd>
-      <dd className="justify-self-start rounded-full border border-line-strong px-2.5 py-0.5 text-xs text-ink-2">Planned</dd>
+      <dd className="justify-self-start rounded-md border border-line px-2 py-0.5 text-xs text-muted">Planned</dd>
     </div>
   );
 }

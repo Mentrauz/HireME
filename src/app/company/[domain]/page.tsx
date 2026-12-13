@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BackIcon, ExternalIcon } from "@/components/icons";
+import { actionClass } from "@/components/ui/actions";
 import { Monogram } from "@/components/Monogram";
 import {
   boardUrl,
@@ -21,7 +22,7 @@ type Params = Promise<{ domain: string }>;
 export default function CompanyPage({ params }: { params: Params }) {
   return (
     <main className="mx-auto w-full max-w-[960px] px-4 pt-6 pb-16 sm:px-6">
-      <Link href="/companies" className="inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink">
+      <Link href="/companies" className={`rounded-lg text-sm ${actionClass("quiet")}`}>
         <BackIcon />
         All companies
       </Link>
@@ -47,12 +48,12 @@ async function Profile({ params }: { params: Params }) {
   const { domain } = await params;
   const data = await companyProfile(decodeURIComponent(domain));
   if (!data) notFound();
-  const { company: c, roles, bengaluruRoles } = data;
+  const { company: c, roles, bengaluruRoles, funding } = data;
   const board = boardUrl(c);
 
   return (
     <>
-      <section className="mt-4 rounded-2xl border border-line bg-surface p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
+      <section className="mt-4 rounded-2xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-start gap-4">
           <Monogram name={c.name} size="lg" />
           <div className="min-w-[10rem] flex-1">
@@ -61,7 +62,7 @@ async function Profile({ params }: { params: Params }) {
               href={`https://${c.domain}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-0.5 inline-flex items-center gap-1 rounded text-sm text-muted underline-offset-2 hover:text-ink hover:underline"
+              className={`mt-0.5 rounded-lg text-sm ${actionClass("quiet")}`}
             >
               {c.domain}
               <ExternalIcon className="size-3" />
@@ -72,7 +73,7 @@ async function Profile({ params }: { params: Params }) {
               href={board}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-raised"
+              className={`rounded-lg px-4 py-2 text-sm ${actionClass("secondary")}`}
             >
               {SOURCE_LABELS[c.atsProvider]} board
               <ExternalIcon className="size-3.5" />
@@ -95,6 +96,18 @@ async function Profile({ params }: { params: Params }) {
           />
           <Fact label="Live roles" value={`${roles.length} (${bengaluruRoles} in Bengaluru)`} />
         </dl>
+      </section>
+
+      <section aria-labelledby="funding-heading" className="mt-8">
+        <h2 id="funding-heading" className="text-lg font-semibold">Latest funding round</h2>
+        {funding ? (
+          <div className="mt-3 rounded-2xl border border-line bg-surface p-5 text-sm">
+            <p className="font-medium">{({ grant: "Grant", pre_seed: "Pre-seed", seed: "Seed", series_a: "Series A", series_b_plus: "Series B+", unknown: "Round type not reported" })[funding.roundType]}{funding.amountUsd != null && ` · ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2, notation: "compact" }).format(funding.amountUsd)}`}</p>
+            <p className="mt-1 text-muted">Announced {funding.announcedOn && formatDay(funding.announcedOn)}{funding.leadInvestor && ` · Led by ${funding.leadInvestor}`}</p>
+            {funding.investors.length > 0 && <p className="mt-1 text-muted">Investors: {funding.investors.join(", ")}</p>}
+            <a href={funding.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-ink-2 underline">Source: {funding.sourceType} <ExternalIcon className="size-3" /></a>
+          </div>
+        ) : <p className="mt-3 text-sm text-muted">No sourced funding rounds in our records.</p>}
       </section>
 
       <section aria-labelledby="roles-heading" className="mt-8">
@@ -140,7 +153,7 @@ function RoleRow({ role: r }: { role: RoleSummary }) {
           href={r.sourceUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ink"
+          className="inline-flex items-center gap-1.5 font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:-outline-offset-2 focus-visible:after:outline-muted"
         >
           {r.title}
           <ExternalIcon className="size-3.5 shrink-0 text-muted" />
@@ -149,7 +162,7 @@ function RoleRow({ role: r }: { role: RoleSummary }) {
       </div>
       {(tags.length > 0 || r.isFoundingRole) && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Details">
-          {r.isFoundingRole && <li className="rounded-md bg-live-soft px-2 py-1 text-xs font-medium text-live">Founding role</li>}
+          {r.isFoundingRole && <li className="rounded-md bg-chip px-2 py-1 text-xs text-ink-2">Founding role</li>}
           {tags.map((t) => (
             <li key={t} className="rounded-md bg-chip px-2 py-1 text-xs text-ink-2">
               {t}

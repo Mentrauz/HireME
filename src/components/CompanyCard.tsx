@@ -1,7 +1,8 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { boardUrl, seniorityLabel, SOURCE_LABELS, STAGE_LABELS, WORK_MODE_LABELS, sinceDay } from "@/lib/labels";
 import type { CompanyResult } from "@/lib/queries";
 import { ExternalIcon } from "./icons";
+import { actionClass } from "./ui/actions";
 import { Monogram } from "./Monogram";
 
 /** countLabel names what the "x of y" role count is narrowed by. */
@@ -10,12 +11,12 @@ export function CompanyCard({ company: c, countLabel = "Matching" }: { company: 
   const more = c.matchingRoles - c.roles.length;
 
   return (
-    <article className="relative flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-[background-color,border-color] duration-200 ease-out hover:border-line-strong hover:bg-raised">
+    <article className="relative flex flex-col rounded-2xl border border-line bg-surface p-5 transition-[background-color,border-color] duration-200 ease-out hover:border-line-strong hover:bg-raised">
       <header className="flex items-start gap-3">
         <Monogram name={c.name} />
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] leading-snug font-semibold">
-            <Link href={`/company/${c.domain}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ink">
+            <Link href={`/company/${c.domain}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-muted">
               {c.name}
             </Link>
           </h2>
@@ -53,7 +54,7 @@ export function CompanyCard({ company: c, countLabel = "Matching" }: { company: 
 
       {(c.stack.length > 0 || c.hasFoundingRole) && (
         <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Tags">
-          {c.hasFoundingRole && <li className="rounded-md bg-live-soft px-2 py-1 text-xs font-medium text-live">Founding role</li>}
+          {c.hasFoundingRole && <li className="rounded-md bg-chip px-2 py-1 text-xs text-ink-2">Founding role</li>}
           {c.stack.map((s) => (
             <li key={s} className="rounded-md bg-chip px-2 py-1 text-xs text-ink-2">
               {s}
@@ -72,7 +73,7 @@ export function CompanyCard({ company: c, countLabel = "Matching" }: { company: 
             href={board}
             target="_blank"
             rel="noreferrer"
-            className="relative z-10 flex items-center gap-1 rounded text-ink-2 underline-offset-2 hover:text-ink hover:underline"
+            className={`relative z-10 rounded px-1 py-0.5 text-xs ${actionClass("quiet")}`}
           >
             {SOURCE_LABELS[c.atsProvider]}
             <ExternalIcon className="size-3" />

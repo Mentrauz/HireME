@@ -71,6 +71,7 @@ export async function ensureIndexes(c: Collections): Promise<void> {
     c.fundingRounds.createIndex({ companyId: 1, announcedOn: -1 }),
     c.people.createIndex({ companyId: 1 }),
     c.signals.createIndex({ companyId: 1, kind: 1, observedOn: -1 }),
+    c.signals.createIndex({ companyId: 1, kind: 1, observedOn: 1 }, { unique: true, partialFilterExpression: { kind: "careers_page_changed" } }),
     c.contactViews.createIndex({ userId: 1, viewedAt: -1 }),
     c.suppressions.createIndex({ emailOrDomain: 1 }),
     c.sourceRuns.createIndex({ source: 1, startedAt: -1 }),

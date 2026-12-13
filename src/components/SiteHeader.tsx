@@ -1,19 +1,20 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Suspense } from "react";
 import { HeaderCta } from "./HeaderCta";
+import { actionClass } from "./ui/actions";
 
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ground/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-8 px-4 sm:px-6">
-        <Link href="/" className="rounded text-[17px] font-semibold tracking-tight">
+        <Link href="/" className="rounded-lg text-[17px] font-semibold tracking-tight">
           HireME
         </Link>
         <nav aria-label="Main" className="flex items-center gap-6 text-sm text-ink-2">
-          <Link href="/companies" className="rounded transition-colors hover:text-ink">
+          <Link href="/companies" className={`rounded-lg ${actionClass("quiet")}`}>
             Companies
           </Link>
-          <Link href="/#how" className="hidden rounded transition-colors hover:text-ink sm:block">
+          <Link href="/#how" className={`hidden rounded-lg sm:block ${actionClass("quiet")}`}>
             How it works
           </Link>
         </nav>
@@ -36,10 +37,10 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Footer" className="flex gap-6 text-ink-2">
-          <Link href="/companies" className="rounded hover:text-ink">
+          <Link href="/companies" className={`rounded-lg ${actionClass("quiet")}`}>
             Companies
           </Link>
-          <Link href="/#how" className="rounded hover:text-ink">
+          <Link href="/#how" className={`rounded-lg ${actionClass("quiet")}`}>
             How it works
           </Link>
         </nav>

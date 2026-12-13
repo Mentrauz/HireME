@@ -13,10 +13,10 @@ const COMPANY_FIELDS = { name: 1, domain: 1, stage: 1, cohort: 1, atsProvider: 1
 
 export type RoleSummary = Pick<
   Job,
-  "title" | "department" | "location" | "workMode" | "seniority" | "roleFamily" | "isFoundingRole" | "techStack" | "sourceUrl" | "postedOn" | "firstSeenOn"
+  "title" | "department" | "location" | "workMode" | "seniority" | "roleFamily" | "isFoundingRole" | "techStack" | "ctcMaxLpa" | "sourceUrl" | "postedOn" | "firstSeenOn"
 > & { id: string };
 const ROLE_FIELDS = {
-  companyId: 1, title: 1, department: 1, location: 1, workMode: 1, seniority: 1, roleFamily: 1,
+  companyId: 1, title: 1, department: 1, location: 1, workMode: 1, seniority: 1, roleFamily: 1, ctcMaxLpa: 1,
   isFoundingRole: 1, techStack: 1, sourceUrl: 1, postedOn: 1, firstSeenOn: 1,
 } as const;
 
@@ -44,11 +44,13 @@ export interface SearchResult {
     seniority: FacetCounts;
     roleFamily: FacetCounts;
     stack: { value: string; count: number }[];
+    company: { value: string; label: string; count: number }[];
     founding: number;
+    salary: Record<string, number>;
   };
 }
 
-type FacetKey = "workMode" | "seniority" | "roleFamily" | "stack" | "founding";
+type FacetKey = "workMode" | "seniority" | "roleFamily" | "stack" | "founding" | "company" | "salary";
 
 function tally<T extends string>(values: (T | null | undefined)[]): [T, number][] {
   const counts = new Map<T, number>();
@@ -73,11 +75,13 @@ const toRole = (j: Job): RoleSummary => ({
 
 export async function searchCompanies(f: SearchFilters): Promise<SearchResult> {
   const { companies, jobs } = await getCollections();
-  const cutoff = new Date(Date.now() - HIRING_WINDOW_DAYS * 86_400_000);
+  const days = f.window === "24h" ? 1 : f.window === "7d" ? 7 : HIRING_WINDOW_DAYS;
+  const cutoff = new Date(Date.now() - days * 86_400_000);
   const pool = await companies
-    .find(f.window === "30d" ? { lastHiringSignalAt: { $gte: cutoff } } : {}, { projection: COMPANY_FIELDS })
+    .find(f.window === "any" ? {} : { lastHiringSignalAt: { $gte: cutoff } }, { projection: COMPANY_FIELDS })
     .toArray();
-  const byId = new Map(pool.map((c) => [c._id.toHexString(), c as CompanyCore]));
+  const selected = f.company.length ? pool.filter((c) => f.company.includes(c.domain)) : pool;
+  const byId = new Map(selected.map((c) => [c._id.toHexString(), c as CompanyCore]));
 
   // Location and keyword narrow every count; each facet then ignores its own
   // selection, so its counts show what picking another option would add.
@@ -90,11 +94,13 @@ export async function searchCompanies(f: SearchFilters): Promise<SearchResult> {
   }
   const match = (skip?: FacetKey): Filter<Job> => {
     const m: Filter<Job> = { ...scope };
+    if (skip !== "company" && f.company.length) m.companyId = { $in: selected.map((c) => c._id) };
     if (skip !== "workMode" && f.workMode.length) m.workMode = { $in: f.workMode };
     if (skip !== "seniority" && f.seniority.length) m.seniority = { $in: f.seniority };
     if (skip !== "roleFamily" && f.roleFamily.length) m.roleFamily = { $in: f.roleFamily };
     if (skip !== "stack" && f.stack.length) m.techStack = { $all: f.stack };
     if (skip !== "founding" && f.founding) m.isFoundingRole = true;
+    if (skip !== "salary" && f.salaryMin !== null) m.ctcMaxLpa = { $gte: f.salaryMin };
     return m;
   };
   const facet = async (field: string, skip: FacetKey, unwind = false) =>
@@ -109,15 +115,24 @@ export async function searchCompanies(f: SearchFilters): Promise<SearchResult> {
   const asCounts = (rows: { _id: unknown; n: number }[]): FacetCounts =>
     Object.fromEntries(rows.filter((r) => typeof r._id === "string").map((r) => [r._id as string, r.n]));
 
-  const [matching, live, unreadRoles, workMode, seniority, roleFamily, stack, founding] = await Promise.all([
+  const [matching, live, unreadRoles, workMode, seniority, roleFamily, stack, founding, companyCounts, salaryRows] = await Promise.all([
     jobs.find(match(), { projection: ROLE_FIELDS }).sort({ postedOn: -1, firstSeenOn: -1 }).toArray(),
     jobs.aggregate<{ _id: ObjectId; n: number }>([{ $match: { isActive: true } }, { $group: { _id: "$companyId", n: { $sum: 1 } } }]).toArray(),
-    jobs.countDocuments({ ...scope, classifiedHash: { $exists: false } }),
+    jobs.countDocuments({ ...scope, companyId: { $in: selected.map((c) => c._id) }, classifiedHash: { $exists: false } }),
     facet("workMode", "workMode"),
     facet("seniority", "seniority"),
     facet("roleFamily", "roleFamily"),
     facet("techStack", "stack", true),
     facet("isFoundingRole", "founding"),
+    jobs.aggregate<{ _id: ObjectId; n: number }>([
+      { $match: match("company") },
+      { $group: { _id: "$companyId", n: { $sum: 1 } } },
+      { $sort: { n: -1, _id: 1 } },
+    ]).toArray(),
+    jobs.aggregate<{ _id: number; n: number }>([
+      { $match: { ...match("salary"), ctcMaxLpa: { $type: "number" } } },
+      { $group: { _id: "$ctcMaxLpa", n: { $sum: 1 } } },
+    ]).toArray(),
   ]);
 
   const liveByCompany = new Map(live.map((r) => [r._id.toHexString(), r.n]));
@@ -162,6 +177,11 @@ export async function searchCompanies(f: SearchFilters): Promise<SearchResult> {
       roleFamily: asCounts(roleFamily),
       stack: shownStack,
       founding: founding.find((r) => r._id === true)?.n ?? 0,
+      salary: Object.fromEntries(([10, 20, 30, 50] as const).map((threshold) => [threshold, salaryRows.filter((r) => r._id >= threshold).reduce((n, r) => n + r.n, 0)])),
+      company: companyCounts.flatMap(({ _id, n }) => {
+        const co = pool.find((item) => item._id.equals(_id));
+        return co ? [{ value: co.domain, label: co.name, count: n }] : [];
+      }).sort((a, b) => a.label.localeCompare(b.label)),
     },
   };
 }
@@ -170,10 +190,11 @@ export interface CompanyProfile {
   company: Omit<CompanyCore, "_id"> & { stage?: Stage };
   roles: RoleSummary[];
   bengaluruRoles: number;
+  funding: import("../db/schema").FundingRound | null;
 }
 
 export async function companyProfile(domain: string): Promise<CompanyProfile | null> {
-  const { companies, jobs } = await getCollections();
+  const { companies, jobs, fundingRounds } = await getCollections();
   const co = await companies.findOne({ domain: domain.toLowerCase() }, { projection: COMPANY_FIELDS });
   if (!co) return null;
   const roles = await jobs
@@ -186,6 +207,7 @@ export async function companyProfile(domain: string): Promise<CompanyProfile | n
     company,
     roles: roles.map((r) => toRole(r as Job)),
     bengaluruRoles: roles.filter((r) => BENGALURU.test(r.location ?? "")).length,
+    funding: await fundingRounds.find({ companyId: co._id, announcedOn: { $type: "date" } }).sort({ announcedOn: -1, _id: -1 }).limit(1).next(),
   };
 }
 

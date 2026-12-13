@@ -24,10 +24,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run seed
+      - run: npm run import:funding -- seed/funding-rounds.json
       - run: npm run poll:ats
       - run: npm run poll:careers
         if: ${{ !cancelled() }}
       - run: npm run classify
+        if: ${{ !cancelled() }}
+      - run: npm run report
         if: ${{ !cancelled() }}
       # Stand-in for the R2 bucket: keeps each day's raw responses for 90 days.
       - uses: actions/upload-artifact@v4

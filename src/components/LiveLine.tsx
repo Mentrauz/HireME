@@ -16,7 +16,7 @@ export function LiveLine({ stats, className = "" }: { stats: SiteStats; classNam
   return (
     <p className={`flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted ${className}`}>
       <span className="flex items-center gap-2">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-live shadow-[0_0_0_3px_var(--color-live-soft)]" />
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-live" />
         <Figure n={stats.hiringCompanies} label={stats.hiringCompanies === 1 ? "company hiring in Bengaluru" : "companies hiring in Bengaluru"} />
       </span>
       <Figure n={stats.liveRoles} label={stats.liveRoles === 1 ? "live role" : "live roles"} />

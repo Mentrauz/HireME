@@ -74,11 +74,12 @@ export async function syncJobs(
 
   // A new posting is a hiring event dated when the board says it was
   // published, so a first poll of old postings does not look like fresh hiring.
-  if (fresh.length) {
-    const latest = fresh.map((j) => j.postedOn ?? day).sort().at(-1)!;
+  const bengaluruFresh = fresh.filter((job) => /bengaluru|bangalore/i.test(job.location ?? ""));
+  if (bengaluruFresh.length) {
+    const latest = bengaluruFresh.map((j) => j.postedOn ?? day).sort().at(-1)!;
     await c.companies.updateOne(
       { _id: companyId },
-      { $max: { lastHiringSignalAt: asDate(latest) }, $set: { updatedAt: new Date() } },
+      { $max: { lastHiringSignalAt: asDate(latest), lastVerifiedHiringSignalAt: asDate(latest) }, $set: { updatedAt: new Date() } },
     );
   }
 

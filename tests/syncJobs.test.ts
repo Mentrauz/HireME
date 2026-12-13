@@ -57,6 +57,8 @@ describe("syncJobs", () => {
     const result = await syncJobs(c, companyId, "ashby", [posting("a", "2026-08-01"), posting("b", "2026-09-15")], "2026-11-21");
     expect(result).toEqual({ seen: 2, added: 2, closed: 0 });
     expect(await signalDay()).toBe("2026-09-15");
+    const company = await c.companies.findOne({ _id: companyId });
+    expect(company?.lastVerifiedHiringSignalAt?.toISOString().slice(0, 10)).toBe("2026-09-15");
   });
 
   it("re-polling the same board adds nothing and leaves the signal alone", async () => {
@@ -79,6 +81,12 @@ describe("syncJobs", () => {
     await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-10")], "2026-11-20");
     await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-10"), posting("b", "2026-10-01")], "2026-11-21");
     expect(await signalDay()).toBe("2026-11-10");
+  });
+
+  it("does not count a posting outside Bengaluru as a Bengaluru hiring signal", async () => {
+    await syncJobs(c, companyId, "ashby", [posting("remote", "2026-11-10", { location: "Remote, India" })], "2026-11-20");
+    const company = await c.companies.findOne({ _id: companyId });
+    expect(company?.lastVerifiedHiringSignalAt).toBeUndefined();
   });
 
   it("closes postings that left the board and reopens one that returns", async () => {

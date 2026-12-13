@@ -53,6 +53,8 @@ export interface Company {
   preOfficeSignals?: string[];
   momentumScore?: number;
   lastHiringSignalAt?: Date;
+  /** Most recent signal confirmed by a live ATS board, excluding page diffs. */
+  lastVerifiedHiringSignalAt?: Date;
   claimedByFounder: boolean;
   createdAt: Date;
   updatedAt: Date;

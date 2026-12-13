@@ -2,18 +2,8 @@
 // a company is matched on its domain and its seed fields are refreshed.
 import { readFile } from "node:fs/promises";
 import { closeMongo, ensureIndexes, getCollections } from "../db/client";
-import { ATS_PROVIDERS, STAGES, type AtsProvider, type Stage } from "../db/schema";
-
-interface SeedCompany {
-  name: string;
-  domain: string;
-  atsProvider?: AtsProvider;
-  atsSlug?: string;
-  careersUrl?: string;
-  stage?: Stage;
-  cohort?: string;
-  seedSourceUrl?: string;
-}
+import { ATS_PROVIDERS, STAGES } from "../db/schema";
+import { applySeed, type SeedCompany } from "../lib/seedCompanies";
 
 const rows: SeedCompany[] = JSON.parse(await readFile("seed/companies.json", "utf8"));
 
@@ -27,18 +17,6 @@ for (const row of rows) {
 
 const c = await getCollections();
 await ensureIndexes(c);
-const now = new Date();
-const result = await c.companies.bulkWrite(
-  rows.map(({ domain, ...fields }) => ({
-    updateOne: {
-      filter: { domain: domain.toLowerCase() },
-      update: {
-        $set: { ...fields, updatedAt: now },
-        $setOnInsert: { officeStatus: "unknown" as const, claimedByFounder: false, createdAt: now },
-      },
-      upsert: true,
-    },
-  })),
-);
+const result = await applySeed(c, rows);
 await closeMongo();
 console.log(`seed: ${rows.length} companies (${result.upsertedCount} new)`);
