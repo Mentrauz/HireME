@@ -1,4 +1,4 @@
-// Raw responses are kept one file per source, day and target, so parsers can
+// Source snapshots are kept one file per source, day and target, so parsers can
 // be re-run over history without fetching again (PLAN.md §3.2). Local disk
 // for now; the R2 upload replaces this function when the bucket exists.
 import { mkdir, writeFile } from "node:fs/promises";

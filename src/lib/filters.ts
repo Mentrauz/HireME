@@ -58,6 +58,14 @@ export function searchHref(f: SearchFilters, change: Partial<SearchFilters> = {}
   return query ? `/companies?${query}` : "/companies";
 }
 
+/** A company page link that carries the role filters, so the page lists only the roles the search matched. */
+export function companyHref(domain: string, f: SearchFilters): string {
+  const q = searchHref({ ...f, company: [], window: "30d", sort: "recent" }, { location: f.location });
+  const s = new URLSearchParams(q.split("?")[1] ?? "");
+  s.set("location", f.location);
+  return `/company/${domain}?${s}`;
+}
+
 /** True when a filter that only classified roles can match is on. */
 export const usesClassifierFields = (f: SearchFilters): boolean =>
   f.workMode.length + f.seniority.length + f.roleFamily.length + f.stack.length > 0 || f.founding || f.salaryMin !== null;

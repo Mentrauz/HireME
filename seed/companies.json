@@ -64,5 +64,8 @@
   {"name": "Prodigal", "domain": "prodigaltech.com", "atsProvider": "greenhouse", "atsSlug": "prodigal", "seedSourceUrl": "https://job-boards.greenhouse.io/prodigal"},
   {"name": "Emergent Labs", "domain": "emergent.sh", "atsProvider": "greenhouse", "atsSlug": "emergentlabsinc", "seedSourceUrl": "https://job-boards.greenhouse.io/emergentlabsinc"},
   {"name": "Eudia", "domain": "eudia.com", "atsProvider": "greenhouse", "atsSlug": "eudia", "seedSourceUrl": "https://job-boards.greenhouse.io/eudia"},
-  {"name": "Skild AI", "domain": "skild.ai", "atsProvider": "greenhouse", "atsSlug": "skildai-careers", "seedSourceUrl": "https://job-boards.greenhouse.io/skildai-careers"}
+  {"name": "Skild AI", "domain": "skild.ai", "atsProvider": "greenhouse", "atsSlug": "skildai-careers", "seedSourceUrl": "https://job-boards.greenhouse.io/skildai-careers"},
+  {"name": "Abundant", "domain": "abundant.ai", "atsProvider": "ashby", "atsSlug": "abundant", "seedSourceUrl": "https://jobs.ashbyhq.com/abundant"},
+  {"name": "Trail", "domain": "trailhq.com", "atsProvider": "ashby", "atsSlug": "trailhq", "seedSourceUrl": "https://jobs.ashbyhq.com/trailhq"},
+  {"name": "Lokal", "domain": "lokalapps.com", "atsProvider": "workable", "atsSlug": "lokal-app", "seedSourceUrl": "https://apply.workable.com/lokal-app/"}
 ]

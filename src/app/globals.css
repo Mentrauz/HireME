@@ -153,6 +153,11 @@ body {
   outline-offset: 2px;
 }
 
+input:not([type="checkbox"], [type="radio"]):focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--color-ink);

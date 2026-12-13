@@ -1,7 +1,7 @@
 // Fixtures are trimmed copies of real responses fetched on 2026-11-21.
 import { describe, expect, it } from "vitest";
 import { adapters } from "../src/ats";
-import { htmlToText } from "../src/ats/text";
+import { htmlToText, isoDay } from "../src/ats/text";
 
 describe("greenhouse", () => {
   const payload = {
@@ -168,5 +168,56 @@ describe("keka", () => {
 
   it("rejects a payload that is not a board", () => {
     expect(() => adapters.keka.parse({ error: "TenantNotFound" }, "x/y")).toThrow(/not an array/);
+  });
+});
+
+describe("posting dates", () => {
+  it("does not infer publication dates from update fields or missing values", () => {
+    expect(adapters.greenhouse.parse({ jobs: [{ id: 1, title: "Role", updated_at: "2026-11-20" }] })[0]?.postedOn).toBeNull();
+    expect(adapters.ashby.parse({ jobs: [{ id: 1, title: "Role" }] })[0]?.postedOn).toBeNull();
+    expect(adapters.lever.parse([{ id: 1, text: "Role" }])[0]?.postedOn).toBeNull();
+    expect(adapters.keka.parse([{ id: 1, title: "Role" }], "x/y")[0]?.postedOn).toBeNull();
+    expect(adapters.workable.parse({ jobs: [{ shortcode: "x", title: "Role", created_at: "2026-11-20" }] })[0]?.postedOn).toBeNull();
+    expect(isoDay("2026-02-30T00:00:00Z")).toBeNull();
+  });
+});
+
+describe("workable", () => {
+  const posting = {
+    shortcode: "C4F494B0E8",
+    title: "Associate HR Operations",
+    department: "Human Resources",
+    url: "https://apply.workable.com/j/C4F494B0E8",
+    application_url: "https://apply.workable.com/j/C4F494B0E8/apply",
+    published_on: "2026-11-20",
+    created_at: "2026-11-20",
+    telecommuting: false,
+    locations: [{ city: "Bengaluru", region: "Karnataka", country: "India", hidden: false }],
+    description: "<p>Help <strong>our team</strong></p>",
+  };
+
+  it("uses the public widget feed and normalizes the board publication date", () => {
+    expect(adapters.workable.url("lokal-app")).toBe(
+      "https://apply.workable.com/api/v1/widget/accounts/lokal-app?details=true",
+    );
+    expect(adapters.workable.parse({ jobs: [posting] })).toEqual([
+      {
+        source: "workable",
+        externalId: "C4F494B0E8",
+        title: "Associate HR Operations",
+        department: "Human Resources",
+        location: "Bengaluru, Karnataka, India",
+        workMode: null,
+        description: "Help our team",
+        applyUrl: "https://apply.workable.com/j/C4F494B0E8/apply",
+        sourceUrl: "https://apply.workable.com/j/C4F494B0E8",
+        postedOn: "2026-11-20",
+      },
+    ]);
+  });
+
+  it("uses the posted-on field rather than creation time and rejects non-boards", () => {
+    expect(adapters.workable.parse({ jobs: [{ ...posting, published_on: undefined }] })[0]?.postedOn).toBeNull();
+    expect(() => adapters.workable.parse({ error: "not found" })).toThrow(/no jobs array/);
   });
 });

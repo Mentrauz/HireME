@@ -15,6 +15,7 @@ export const SOURCE_LABELS: Record<AtsProvider, string> = {
   ashby: "Ashby",
   lever: "Lever",
   keka: "Keka",
+  workable: "Workable",
   careers_page: "Careers page",
 };
 
@@ -51,6 +52,8 @@ export function boardUrl(c: Pick<Company, "atsProvider" | "atsSlug" | "careersUr
       return slug && `https://jobs.lever.co/${slug}`;
     case "keka":
       return c.atsSlug ? `https://${encodeURIComponent(c.atsSlug.split("/")[0]!)}.keka.com/careers/` : null;
+    case "workable":
+      return slug && `https://apply.workable.com/${slug}/`;
     case "careers_page":
       return c.careersUrl ?? null;
     default:

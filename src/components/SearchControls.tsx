@@ -146,7 +146,7 @@ export function FilterPanel({ filters: f, facets }: { filters: SearchFilters; fa
           <SalaryOption key={threshold} value={String(threshold)} label={`₹${threshold} LPA+`} count={facets.salary[String(threshold)] ?? 0} checked={f.salaryMin === threshold} />
         ))}
       </Group>
-      <div className="flex gap-2 pt-5">
+      <div className="sticky bottom-0 z-10 -mx-2 mt-2 flex gap-2 bg-surface/70 px-2 py-3 backdrop-blur-md md:bg-ground/70">
         <Button
           type="submit"
         >

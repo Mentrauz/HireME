@@ -189,23 +189,40 @@ export async function searchCompanies(f: SearchFilters): Promise<SearchResult> {
 export interface CompanyProfile {
   company: Omit<CompanyCore, "_id"> & { stage?: Stage };
   roles: RoleSummary[];
+  /** All live roles, before any search filters. */
+  totalRoles: number;
   bengaluruRoles: number;
   funding: import("../db/schema").FundingRound | null;
 }
 
-export async function companyProfile(domain: string): Promise<CompanyProfile | null> {
+export async function companyProfile(domain: string, f?: SearchFilters): Promise<CompanyProfile | null> {
   const { companies, jobs, fundingRounds } = await getCollections();
   const co = await companies.findOne({ domain: domain.toLowerCase() }, { projection: COMPANY_FIELDS });
   if (!co) return null;
-  const roles = await jobs
-    .find({ companyId: co._id, isActive: true }, { projection: ROLE_FIELDS })
+  const query: Filter<Job> = { companyId: co._id, isActive: true };
+  if (f) {
+    if (f.location === "bengaluru") query.location = BENGALURU;
+    if (f.q) {
+      const rx = new RegExp(escapeRegex(f.q), "i");
+      if (!rx.test(co.name)) query.$or = [{ title: rx }, { department: rx }, { techStack: rx }];
+    }
+    if (f.workMode.length) query.workMode = { $in: f.workMode };
+    if (f.seniority.length) query.seniority = { $in: f.seniority };
+    if (f.roleFamily.length) query.roleFamily = { $in: f.roleFamily };
+    if (f.stack.length) query.techStack = { $all: f.stack };
+    if (f.founding) query.isFoundingRole = true;
+    if (f.salaryMin !== null) query.ctcMaxLpa = { $gte: f.salaryMin };
+  }
+  const [roles, totalRoles] = await Promise.all([jobs
+    .find(query, { projection: ROLE_FIELDS })
     .sort({ postedOn: -1, firstSeenOn: -1 })
-    .toArray();
+    .toArray(), jobs.countDocuments({ companyId: co._id, isActive: true })]);
   const { _id, ...company } = co as CompanyCore;
   void _id;
   return {
     company,
     roles: roles.map((r) => toRole(r as Job)),
+    totalRoles,
     bengaluruRoles: roles.filter((r) => BENGALURU.test(r.location ?? "")).length,
     funding: await fundingRounds.find({ companyId: co._id, announcedOn: { $type: "date" } }).sort({ announcedOn: -1, _id: -1 }).limit(1).next(),
   };

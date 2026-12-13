@@ -6,7 +6,7 @@ import { actionClass } from "./ui/actions";
 import { Monogram } from "./Monogram";
 
 /** countLabel names what the "x of y" role count is narrowed by. */
-export function CompanyCard({ company: c, countLabel = "Matching" }: { company: CompanyResult; countLabel?: string }) {
+export function CompanyCard({ company: c, countLabel = "Matching", href }: { company: CompanyResult; countLabel?: string; href?: string }) {
   const board = boardUrl(c);
   const more = c.matchingRoles - c.roles.length;
 
@@ -16,7 +16,7 @@ export function CompanyCard({ company: c, countLabel = "Matching" }: { company: 
         <Monogram name={c.name} />
         <div className="min-w-0 flex-1">
           <h2 className="text-[15px] leading-snug font-semibold">
-            <Link href={`/company/${c.domain}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-muted">
+            <Link href={href ?? `/company/${c.domain}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-muted">
               {c.name}
             </Link>
           </h2>

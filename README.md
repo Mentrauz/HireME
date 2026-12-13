@@ -47,6 +47,8 @@ It prints one line per board that answers, with how many postings are in India a
 
 `.github/workflows/nightly.yml` applies `seed/companies.json`, runs both pollers and the classifier, then prints a report every day at 02:00 IST. It needs three repository secrets (Settings → Secrets and variables → Actions): `MONGODB_URI`, `GEMINI_API_KEY` and `CONTACT_EMAIL`. Atlas must also accept connections from GitHub's runners, whose addresses change, so its network access list has to allow `0.0.0.0/0`. Seed refresh updates seed-owned fields by normalized domain and removes seed-owned values omitted from a later row while preserving collected data. Source run errors are retained in MongoDB and printed by `npm run report`.
 
+ATS polling keeps postings with a verified publication date within 30 UTC calendar days (including the cutoff day). It removes older, future-dated and undated jobs from MongoDB, including when a board cannot be fetched. New ATS snapshots retain the provider response shape but exclude those postings; earlier snapshots are unchanged. Careers-page HTML snapshots are separate.
+
 The report counts unique companies with recent ATS-confirmed hiring separately from careers-page text changes. Careers-page changes do not count toward the 100-company verified-hiring gate.
 
 ## Checks

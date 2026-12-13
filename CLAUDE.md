@@ -71,6 +71,11 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 ## What's new
+- **2026-12-13** - Workflow: Workable joins the nightly ATS poll through its public published-jobs widget; Abundant, Trail and Lokal have verified current Bengaluru openings on supported public boards.
+- **2026-12-13** - Workflow: nightly ATS polling keeps only postings with verified publication dates within the last 30 days, and purges expired or undated stored jobs; new ATS snapshots contain only eligible postings.
+- **2026-12-13** - Frontend: text inputs and text areas no longer show an inner focus box; checkboxes, radios, buttons and links keep their focus indicator.
+- **2026-12-13** - Frontend: opening a company from search now lists only the roles matching the active filters ("x of y", with a link to show all); a direct visit to a company page still lists every live role.
+- **2026-12-13** - Frontend: the filter Apply and Reset buttons stay pinned to the bottom of the viewport over a blurred backdrop while the filter list is on screen, and settle into place at its end.
 - **2026-12-13** - Frontend: shared filter scroll areas keep 12px of clear space between option count badges and the scrollbar.
 - **2026-12-13** - Frontend: sidebar filter categories show ten rows at a time in accessible, keyboard-focusable scroll areas; company search and salary guidance stay outside their option lists.
 - **2026-12-13** - Frontend: select popups close on window resize without a browser error while remaining scrollable internally.

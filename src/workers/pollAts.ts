@@ -7,11 +7,15 @@ import { closeMongo, ensureIndexes, getCollections } from "../db/client";
 import { fetchJson, mapLimit } from "../lib/http";
 import { saveRaw, today } from "../lib/rawStore";
 import { syncJobs } from "../lib/syncJobs";
+import { purgeExpiredJobs } from "../lib/postingWindow";
+import { recentAtsSnapshot } from "../lib/atsSnapshot";
 
 const c = await getCollections();
 await ensureIndexes(c);
 
 const day = today();
+// Purge globally, including companies whose board fails or is no longer polled.
+await purgeExpiredJobs(c, day);
 const runId = new ObjectId();
 await c.sourceRuns.insertOne({ _id: runId, source: "ats", startedAt: new Date(), recordsSeen: 0, errors: [] });
 
@@ -27,8 +31,9 @@ await mapLimit(companies, 4, async (co) => {
   const target = `${provider}/${co.atsSlug}`;
   try {
     const payload = await fetchJson(adapters[provider].url(co.atsSlug!));
-    await saveRaw(provider, day, co.atsSlug!, payload);
-    const result = await syncJobs(c, co._id, provider, adapters[provider].parse(payload, co.atsSlug!), day);
+    const snapshot = recentAtsSnapshot(provider, payload, co.atsSlug!, day);
+    await saveRaw(provider, day, co.atsSlug!, snapshot);
+    const result = await syncJobs(c, co._id, provider, adapters[provider].parse(snapshot, co.atsSlug!), day);
     for (const key of ["seen", "added", "closed"] as const) totals[key] += result[key];
     console.log(`${target}: ${result.seen} live, ${result.added} new, ${result.closed} closed`);
   } catch (err) {

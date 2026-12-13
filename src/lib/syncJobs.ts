@@ -5,6 +5,7 @@ import type { ObjectId } from "mongodb";
 import type { NormalizedJob } from "../ats";
 import type { Collections } from "../db/client";
 import type { AtsProvider } from "../db/schema";
+import { isRecentPosting, postingCutoff } from "./postingWindow";
 
 export interface SyncResult {
   seen: number;
@@ -27,6 +28,13 @@ export async function syncJobs(
   day: string,
 ): Promise<SyncResult> {
   const snapshot = asDate(day);
+  // Remove expired and unverifiable records even when the board is empty.
+  await c.jobs.deleteMany({ companyId, source, $or: [
+    { postedOn: { $lt: postingCutoff(day) } },
+    { postedOn: { $gt: snapshot } },
+    { $expr: { $ne: [{ $type: "$postedOn" }, "date"] } },
+  ] });
+  jobs = jobs.filter((job) => isRecentPosting(job.postedOn, day));
   let fresh: NormalizedJob[] = [];
 
   if (jobs.length) {
@@ -46,6 +54,7 @@ export async function syncJobs(
               // value the classifier filled in later is left alone.
               ...(workMode ? { workMode } : {}),
               descriptionHash: description ? hash(description) : null,
+              postedOn: asDate(postedOn!),
               lastSeenOn: snapshot,
               isActive: true,
             },
@@ -53,7 +62,6 @@ export async function syncJobs(
             ...(workMode ? { $unset: { workModeEvidence: "" } } : {}),
             $setOnInsert: {
               ...(workMode ? {} : { workMode: null }),
-              postedOn: postedOn ? asDate(postedOn) : null,
               firstSeenOn: snapshot,
               isGhostFlag: false,
             },
@@ -76,7 +84,7 @@ export async function syncJobs(
   // published, so a first poll of old postings does not look like fresh hiring.
   const bengaluruFresh = fresh.filter((job) => /bengaluru|bangalore/i.test(job.location ?? ""));
   if (bengaluruFresh.length) {
-    const latest = bengaluruFresh.map((j) => j.postedOn ?? day).sort().at(-1)!;
+    const latest = bengaluruFresh.map((j) => j.postedOn!).sort().at(-1)!;
     await c.companies.updateOne(
       { _id: companyId },
       { $max: { lastHiringSignalAt: asDate(latest), lastVerifiedHiringSignalAt: asDate(latest) }, $set: { updatedAt: new Date() } },

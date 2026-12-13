@@ -15,11 +15,13 @@ import {
   WORK_MODE_LABELS,
   sinceDay,
 } from "@/lib/labels";
+import { parseFilters, type SearchParams } from "@/lib/filters";
 import { companyProfile, type RoleSummary } from "@/lib/queries";
 
 type Params = Promise<{ domain: string }>;
+type Search = Promise<SearchParams>;
 
-export default function CompanyPage({ params }: { params: Params }) {
+export default function CompanyPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <main className="mx-auto w-full max-w-[960px] px-4 pt-6 pb-16 sm:px-6">
       <Link href="/companies" className={`rounded-lg text-sm ${actionClass("quiet")}`}>
@@ -27,7 +29,7 @@ export default function CompanyPage({ params }: { params: Params }) {
         All companies
       </Link>
       <Suspense fallback={<div aria-busy="true" aria-label="Loading company" className="mt-4 h-48 rounded-xl border border-line bg-surface" />}>
-        <Profile params={params} />
+        <Profile params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
@@ -43,12 +45,16 @@ function Fact({ label, value, muted = false, note }: { label: string; value: str
   );
 }
 
-async function Profile({ params }: { params: Params }) {
+async function Profile({ params, searchParams }: { params: Params; searchParams: Search }) {
   await connection();
   const { domain } = await params;
-  const data = await companyProfile(decodeURIComponent(domain));
+  const sp = await searchParams;
+  // Links from the search carry its filters (always including location); a bare visit lists every role.
+  const filtered = sp.location !== undefined;
+  const data = await companyProfile(decodeURIComponent(domain), filtered ? parseFilters(sp) : undefined);
   if (!data) notFound();
-  const { company: c, roles, bengaluruRoles, funding } = data;
+  const { company: c, roles, totalRoles, bengaluruRoles, funding } = data;
+  const narrowed = filtered && roles.length !== totalRoles;
   const board = boardUrl(c);
 
   return (
@@ -94,7 +100,7 @@ async function Profile({ params }: { params: Params }) {
             value={c.lastHiringSignalAt ? formatDay(c.lastHiringSignalAt) : "None in our records"}
             muted={!c.lastHiringSignalAt}
           />
-          <Fact label="Live roles" value={`${roles.length} (${bengaluruRoles} in Bengaluru)`} />
+          <Fact label="Live roles" value={`${totalRoles}${filtered ? "" : ` (${bengaluruRoles} in Bengaluru)`}`} />
         </dl>
       </section>
 
@@ -112,8 +118,13 @@ async function Profile({ params }: { params: Params }) {
 
       <section aria-labelledby="roles-heading" className="mt-8">
         <h2 id="roles-heading" className="text-lg font-semibold">
-          Live roles <span className="font-normal text-muted tabular-nums">{roles.length}</span>
+          {narrowed ? "Matching roles" : "Live roles"} <span className="font-normal text-muted tabular-nums">{narrowed ? `${roles.length} of ${totalRoles}` : roles.length}</span>
         </h2>
+        {narrowed && (
+          <p className="mt-1 text-sm text-muted">
+            Filtered by your search. <Link href={`/company/${c.domain}`} className="text-ink-2 underline">Show all {totalRoles} live roles</Link>
+          </p>
+        )}
         {roles.length > 0 ? (
           <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
             {roles.map((r) => (

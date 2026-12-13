@@ -8,7 +8,7 @@ import { FilterDrawer } from "@/components/FilterDrawer";
 import { GlyphField } from "@/components/GlyphField";
 import { LiveLine, LiveLineSkeleton } from "@/components/LiveLine";
 import { activeChips, FilterPanel, SearchBar } from "@/components/SearchControls";
-import { parseFilters, searchHref, usesClassifierFields, type SearchParams } from "@/lib/filters";
+import { companyHref, parseFilters, searchHref, usesClassifierFields, type SearchParams } from "@/lib/filters";
 import { searchCompanies, siteStats } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "Companies hiring in Bengaluru" };
@@ -99,7 +99,7 @@ async function Search({ searchParams }: { searchParams: Promise<SearchParams> })
           {n > 0 ? (
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
               {r.companies.map((c) => (
-                <CompanyCard key={c.id} company={c} countLabel={countLabel} />
+                <CompanyCard key={c.id} company={c} countLabel={countLabel} href={companyHref(c.domain, f)} />
               ))}
             </div>
           ) : (

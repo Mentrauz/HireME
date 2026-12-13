@@ -117,3 +117,15 @@ Counts below are normalized location matches, not necessarily distinct roles exc
 | Frido | keka feed returned 37 postings, none with Bengaluru/Bangalore in the adapter's normalized location. |
 
 These are feed and location results, not assertions that these companies have no Bengaluru office or openings. No corrections were inferred from a zero match.
+
+## Additional live boards — 2026-12-13
+
+These additions were verified from the employers' public ATS feeds. Each has at least one Bengaluru posting with the board's publication date within the inclusive 30-day window ending 2026-12-13. The Workable integration uses its documented public careers widget; the feed's `published_on` field is used as the authoritative posting date. Its `apply.workable.com/robots.txt` allows all paths.
+
+| Company | Domain | Official site | Hiring board | Recent Bengaluru posting | Date |
+| --- | --- | --- | --- | --- | --- |
+| Abundant | `abundant.ai` | [abundant.ai](https://abundant.ai/) | [Ashby](https://jobs.ashbyhq.com/abundant) | [Applied Researcher](https://jobs.ashbyhq.com/abundant/8ad7444f-5d60-4fc6-9b77-626acb7ff804) | 2026-11-20 |
+| Trail | `trailhq.com` | [trailhq.com](https://trailhq.com/) | [Ashby](https://jobs.ashbyhq.com/trailhq) | [Senior Brand Marketing Manager](https://jobs.ashbyhq.com/trailhq/d0f01db0-7e29-4984-ac3f-d80de4c08ff7) | 2026-11-25 |
+| Lokal | `lokalapps.com` | [lokalapps.com](https://www.lokalapps.com/) | [Workable](https://apply.workable.com/lokal-app/) | [Executive - Influencer Marketing (AstroLokal) (M)](https://apply.workable.com/j/07E2591E1A) | 2026-12-11 |
+
+The three feeds returned 1, 2, and 27 Bengaluru postings within the 30-day window respectively at verification time. These counts are point-in-time snapshots. Workable's API/help documentation describes the unauthenticated widget endpoints as the public careers-page integration and its robots file permits access. We did not use a login, API key, paywall, or access workaround.

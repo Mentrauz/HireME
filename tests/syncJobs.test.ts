@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { NormalizedJob } from "../src/ats";
 import { collections, ensureIndexes, type Collections } from "../src/db/client";
 import { syncJobs } from "../src/lib/syncJobs";
+import { purgeExpiredJobs } from "../src/lib/postingWindow";
 
 let server: MongoMemoryServer;
 let client: MongoClient;
@@ -53,33 +54,48 @@ const posting = (externalId: string, postedOn: string | null, extra: Partial<Nor
 const signalDay = async () => (await c.companies.findOne({ _id: companyId }))?.lastHiringSignalAt?.toISOString().slice(0, 10);
 
 describe("syncJobs", () => {
+  it("purges expired jobs globally when no boards are available", async () => {
+    await syncJobs(c, companyId, "ashby", [posting("a", "2026-10-22")], "2026-11-21");
+    await c.jobs.updateOne({ externalId: "a" }, { $set: { postedOn: "bad" as unknown as Date } });
+    expect(await purgeExpiredJobs(c, "2026-11-22")).toBe(1);
+    expect(await c.jobs.countDocuments()).toBe(0);
+  });
+
+  it("retains the cutoff day and purges expired, undated and future postings", async () => {
+    await syncJobs(c, companyId, "ashby", [posting("boundary", "2026-10-22"), posting("old", "2026-10-21"), posting("invalid", "2026-02-30"), posting("undated", null), posting("future", "2026-11-22")], "2026-11-21");
+    expect((await c.jobs.find().toArray()).map((j) => j.externalId)).toEqual(["boundary"]);
+    await syncJobs(c, companyId, "ashby", [], "2026-11-22");
+    expect(await c.jobs.countDocuments()).toBe(0);
+  });
+
   it("dates the hiring signal by when the newest posting was published, not when it was first polled", async () => {
-    const result = await syncJobs(c, companyId, "ashby", [posting("a", "2026-08-01"), posting("b", "2026-09-15")], "2026-11-21");
+    const result = await syncJobs(c, companyId, "ashby", [posting("a", "2026-10-25"), posting("b", "2026-11-15")], "2026-11-21");
     expect(result).toEqual({ seen: 2, added: 2, closed: 0 });
-    expect(await signalDay()).toBe("2026-09-15");
+    expect(await signalDay()).toBe("2026-11-15");
     const company = await c.companies.findOne({ _id: companyId });
-    expect(company?.lastVerifiedHiringSignalAt?.toISOString().slice(0, 10)).toBe("2026-09-15");
+    expect(company?.lastVerifiedHiringSignalAt?.toISOString().slice(0, 10)).toBe("2026-11-15");
   });
 
   it("re-polling the same board adds nothing and leaves the signal alone", async () => {
-    await syncJobs(c, companyId, "ashby", [posting("a", "2026-09-15")], "2026-11-20");
-    const result = await syncJobs(c, companyId, "ashby", [posting("a", "2026-09-15")], "2026-11-21");
+    await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-15")], "2026-11-20");
+    const result = await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-15")], "2026-11-21");
     expect(result).toEqual({ seen: 1, added: 0, closed: 0 });
-    expect(await signalDay()).toBe("2026-09-15");
+    expect(await signalDay()).toBe("2026-11-15");
     const job = await c.jobs.findOne({ externalId: "a" });
     expect(job?.firstSeenOn.toISOString().slice(0, 10)).toBe("2026-11-20");
     expect(job?.lastSeenOn.toISOString().slice(0, 10)).toBe("2026-11-21");
   });
 
-  it("a new posting moves the signal forward; an undated one counts from the poll day", async () => {
-    await syncJobs(c, companyId, "ashby", [posting("a", "2026-09-15")], "2026-11-20");
-    await syncJobs(c, companyId, "ashby", [posting("a", "2026-09-15"), posting("b", null)], "2026-11-21");
-    expect(await signalDay()).toBe("2026-11-21");
+  it("skips undated postings without creating a hiring signal", async () => {
+    await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-15")], "2026-11-20");
+    await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-15"), posting("b", null)], "2026-11-21");
+    expect(await signalDay()).toBe("2026-11-15");
+    expect(await c.jobs.findOne({ externalId: "b" })).toBeNull();
   });
 
   it("an older posting appearing later never moves the signal backwards", async () => {
     await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-10")], "2026-11-20");
-    await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-10"), posting("b", "2026-10-01")], "2026-11-21");
+    await syncJobs(c, companyId, "ashby", [posting("a", "2026-11-10"), posting("b", "2026-10-25")], "2026-11-21");
     expect(await signalDay()).toBe("2026-11-10");
   });
 

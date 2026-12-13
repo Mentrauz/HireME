@@ -23,6 +23,12 @@ export function htmlToText(html: string): string {
 
 export const isoDay = (value: unknown): string | null => {
   if (typeof value !== "string" && typeof value !== "number") return null;
+  if (typeof value === "string") {
+    const calendarDay = /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0];
+    if (!calendarDay) return null;
+    const calendarDate = new Date(`${calendarDay}T00:00:00Z`);
+    if (Number.isNaN(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== calendarDay) return null;
+  }
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 };
